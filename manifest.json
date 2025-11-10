@@ -4,6 +4,16 @@
   "name": "GIS Service Log",
   "description": "Detects GIS web services (ArcGIS, WMS, WMTS, WFS, XYZ tiles) on any webpage. Essential tool for GIS developers and mapping pros.",
   "version": "0.9.1",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gis-service-log@philnagel",
+      "data_collection_permissions": {
+      "required": [
+        "none"
+      ]
+    }
+    }
+  },
 
   "permissions": [
     "webRequest",
