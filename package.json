@@ -1,6 +1,6 @@
 {
   "name": "gis-service-log",
-  "version": "0.6.0",
+  "version": "0.9.2",
   "description": "Chrome extension that detects and logs GIS web service requests",
   "scripts": {
     "package": "node scripts/package.js",

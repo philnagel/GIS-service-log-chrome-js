@@ -25,28 +25,28 @@ const serviceRegexes = {
 
     [ArcGIS rest API]: http://resources.arcgis.com/en/help/rest/apiref
    */
-    ArcGIS: /^http[^\?]*\/rest\/services\/[^\?]*\/\w*Server/i,
+  ArcGIS: /^http[^\?]*\/rest\/services\/[^\?]*\/\w*Server/i,
 
   /**
     ### URL format for [OGC Web Map Service][]
 
     [OGC Web Map Service]: http://www.opengeospatial.org/standards/wms
    */
-    WMS:    /^http[^\?]*\?[^\?]*SERVICE=WMS/i,
+  WMS: /^http[^\?]*\?[^\?]*SERVICE=WMS/i,
 
   /**
     ### URL format for [OGC Web Map Tile Service][]
     
     [OGC Web Map Tile Service]: http://www.opengeospatial.org/standards/wmts
    */
-    WMTS:   /^http[^\?]*\?[^\?]*SERVICE=WMTS/i,
+  WMTS: /^http[^\?]*\?[^\?]*SERVICE=WMTS/i,
 
   /**
     ### URL format for [OGC Web Feature Service][]
     
     [OGC Web Feature Service]: http://www.opengeospatial.org/standards/wfs
    */
-    WFS:    /^http[^\?]*\?[^\?]*SERVICE=WFS/i,
+  WFS: /^http[^\?]*\?[^\?]*SERVICE=WFS/i,
 
   /**
     ### URL format for XYZ/Slippy Tile Maps
@@ -59,7 +59,7 @@ const serviceRegexes = {
     
     Matches URLs with /{z}/{x}/{y} or /{zoom}/{x}/{y} pattern
    */
-    XYZ: /\/(?:\{z\}|\{zoom\}|\d+)\/(?:\{x\}|\d+)\/(?:\{y\}|\d+)(?:\.\w+)?(?:\?|$)/i
+  XYZ: /\/(?:\{z\}|\{zoom\}|\d+)\/(?:\{x\}|\d+)\/(?:\{y\}|\d+)(?:\.\w+)?(?:\?|$)/i
 
 };
 
@@ -68,8 +68,8 @@ const serviceRegexes = {
   Returns an the name of the RegEx which matchedl or null.
 */
 function parseServiceURL(url) {
-  for(const type in serviceRegexes) {
-    if(serviceRegexes[type].test(url)) {
+  for (const type in serviceRegexes) {
+    if (serviceRegexes[type].test(url)) {
       return type;
     }
   }
@@ -97,7 +97,7 @@ function getIconPaths(state) {
 async function saveServicesForTab(tabId, services) {
   const key = `tab_${tabId}`;
   await chrome.storage.local.set({ [key]: services });
-  
+
   // Update icon to active state when services are detected
   const hasServices = Object.keys(services).length > 0;
   if (hasServices) {
@@ -109,7 +109,7 @@ async function saveServicesForTab(tabId, services) {
 }
 
 // use onRequestStart or something...
-chrome.webRequest.onBeforeRequest.addListener(async function(info) {
+chrome.webRequest.onBeforeRequest.addListener(async function (info) {
   const tabId = info.tabId;
   if (tabId < 0) return;
 
@@ -122,21 +122,32 @@ chrome.webRequest.onBeforeRequest.addListener(async function(info) {
   // if we have already observed this service, return
   if (info.url in services) return;
 
-  // store this service URL
-  services[info.url] = serviceType;
+  // store this service URL with metadata
+  services[info.url] = {
+    type: serviceType,
+    url: info.url
+  };
   await saveServicesForTab(tabId, services);
 },
-// filters
-{
-  urls: [ "*://*/*" ]
-});
+  // filters
+  {
+    urls: ["*://*/*"]
+  });
 
 // Message handler to allow popup to access servicesByTab
 chrome.runtime.onMessage.addListener(
-  function(message, sender, sendResponse){
+  function (message, sender, sendResponse) {
     if (message.action === 'getServices' && message.tabId) {
       getServicesForTab(message.tabId).then(services => {
-        sendResponse(services);
+        // Convert to format expected by popup
+        const formattedServices = {};
+        for (const url in services) {
+          const serviceData = services[url];
+          // Support both old format (string) and new format (object)
+          const type = typeof serviceData === 'string' ? serviceData : serviceData.type;
+          formattedServices[url] = type;
+        }
+        sendResponse(formattedServices);
       });
       return true; // Keep message channel open for async response
     }
@@ -146,7 +157,7 @@ chrome.runtime.onMessage.addListener(
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const key = `tab_${tabId}`;
   await chrome.storage.local.remove(key);
-  
+
   // Icon will be automatically cleaned up when tab closes
 });
 
@@ -156,7 +167,7 @@ chrome.webNavigation.onCommitted.addListener(async (details) => {
   if (details.frameId === 0 && details.transitionType !== 'auto_subframe') {
     const key = `tab_${details.tabId}`;
     await chrome.storage.local.remove(key);
-    
+
     // Reset icon to default state
     await chrome.action.setIcon({
       tabId: details.tabId,
