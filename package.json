@@ -4,7 +4,11 @@
   "description": "Chrome extension that detects and logs GIS web service requests",
   "scripts": {
     "package": "node scripts/package.js",
-    "clean": "node scripts/clean.js"
+    "clean": "node scripts/clean.js",
+    "build:manifests": "node scripts/build-manifests.js",
+    "build:manifests:chrome": "node scripts/build-manifests.js chrome",
+    "build:manifests:edge": "node scripts/build-manifests.js edge",
+    "build:manifests:firefox": "node scripts/build-manifests.js firefox"
   },
   "keywords": [
     "chrome-extension",
